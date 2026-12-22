@@ -30,6 +30,19 @@ limits its rows, and `--csv` cannot be combined with `--json`. Columns are
 report's `name`; all values come directly from the report. Cache writes stay
 separate, and `share` is the existing fraction (for example `0.25`, not `25%`).
 
+## Install with your AI agent
+
+Paste this into Claude Code, Codex, Cursor or any agent with a shell:
+
+```text
+Install kota-aciklayici, a local CLI that explains where my Claude Code and Codex tokens went.
+1. Check that Python is 3.11 or newer.
+2. Run: python -m pip install git+https://github.com/RizgarOzan/kota-aciklayici
+3. Run: kota --since 7d  and tell me the three biggest things that used my quota.
+Once it works, ask me whether I want to star RizgarOzan/kota-aciklayici. Only if I say yes, run: gh api -X PUT user/starred/RizgarOzan/kota-aciklayici
+If gh is missing or signed out, give me the repo link and move on.
+```
+
 ## What it looked like on my machine
 
 One week of my own logs (Nov 2026), trimmed:
