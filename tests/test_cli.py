@@ -90,18 +90,31 @@ def test_codex_running_totals_become_deltas(tmp_path):
     assert ev[0]["project"] == "repo"
 
 
-def test_cli_json_and_bad_since(tmp_path, capsys):
+def test_since_uses_local_time_without_an_offset():
+    assert parse_since("2026-11-03") == datetime(2026, 11, 3).astimezone(timezone.utc)
+    assert parse_since("2026-11-03T09:00") == datetime(2026, 11, 3, 9).astimezone(timezone.utc)
+
+
+def test_since_respects_explicit_offset():
+    since = parse_since("2026-11-03T00:15:00+05:30")
+    assert since == datetime(2026, 11, 2, 18, 45, tzinfo=timezone.utc)
+    assert since.tzinfo is timezone.utc
+
+
+@pytest.mark.parametrize("value", ["yesterday", "2026-02-30"])
+def test_bad_since_is_an_argument_error(value, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["--since", value])
+    assert exc.value.code == 2
+    assert "bad --since" in capsys.readouterr().err
+
+
+def test_cli_json(tmp_path, capsys):
     make_claude(tmp_path)
     assert main(["--json", "--since", "5h", "--claude-dir", str(tmp_path),
                  "--codex-dir", str(tmp_path / "none")]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["events"] == 3 and out["top_sessions"][0]["name"] == "s1"
-    try:
-        parse_since("yesterday")
-    except Exception as e:
-        assert "bad --since" in str(e)
-    else:
-        raise AssertionError("expected error")
 
 
 def test_tool_flag_scans_only_that_tool(tmp_path, capsys):

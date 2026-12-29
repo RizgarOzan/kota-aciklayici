@@ -30,7 +30,13 @@ def parse_since(text: str | None) -> datetime | None:
         return None
     m = re.fullmatch(r"(\d+)([mhd])", text.strip())
     if not m:
-        raise argparse.ArgumentTypeError(f"bad --since {text!r}, use e.g. 30m, 5h, 7d")
+        try:
+            # astimezone treats a naive datetime (including midnight) as local.
+            return datetime.fromisoformat(text.strip()).astimezone(timezone.utc)
+        except (ValueError, OverflowError, OSError) as exc:
+            raise argparse.ArgumentTypeError(
+                f"bad --since {text!r}, use e.g. 30m, 5h, 7d or 2026-11-03"
+            ) from exc
     n, unit = int(m[1]), m[2]
     delta = {"m": timedelta(minutes=n), "h": timedelta(hours=n), "d": timedelta(days=n)}[unit]
     return datetime.now(timezone.utc) - delta
@@ -270,7 +276,9 @@ def print_csv(report: dict):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="kota", description=__doc__)
-    ap.add_argument("--since", type=parse_since, help="only the last N minutes/hours/days: 30m, 5h, 7d")
+    ap.add_argument("--since", type=parse_since,
+                    help="a window (30m, 5h, 7d) or ISO date/time (2026-11-03, "
+                         "2026-11-03T09:00); local time unless an offset is given")
     output = ap.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="machine-readable output")
     output.add_argument("--csv", action="store_true", help="export the session table as UTF-8 CSV")
